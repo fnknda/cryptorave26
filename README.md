@@ -33,9 +33,9 @@ slide.pdf                  # Slides da palestra
 - NASM (para compilar os arquivos `code.s`, `evil.s` e `relocation.asm`)
 - GDB (para observar o efeito nos breakpoints)
 
-### Gerando um exemplo ofuscado
+### Gerando exemplos ofuscados
 ```bash
-make c.out
+make
 ```
 
 ### Observando o efeito da técnica
@@ -45,7 +45,7 @@ make c.out
 ```bash
 # Abra o binário asm.out no GDB
 # Inicie a execução
-gdb ./c.out
+gdb ./asm.out
 (gdb) run                             # Iniciar o programa
 
 # O programa sera interrompido na primeira instrução
