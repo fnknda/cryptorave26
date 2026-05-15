@@ -2,8 +2,6 @@
 
 Repositório com os materiais da palestra apresentada na [Cryptorave 2026](https://cpa.cryptorave.org/cryptorave-2026/talk/R9ZKB7/), em 09 de maio de 2026.
 
----
-
 ## Sobre
 
 Este trabalho explora uma técnica de ofuscação de código em binários ELF x86-64 que abusa do mecanismo de relocação dinâmica do *runtime linker* (`ld.so`).
@@ -15,27 +13,24 @@ A ideia central é simples: usar as entradas da seção `SHT_RELA` para sobrescr
 - Breakpoints de depuradores (como o GDB) são sobrescritos em tempo de carga
 - A desofuscação acontece antes mesmo da primeira instrução do programa
 
----
-
-## Estrutura do repositório
+## Arquivos do repositório
 
 ```
-.
-├── code.s                     # Código original (utilizado em relocation.c)
-├── evil.s                     # Código que será encodado na relocação, um execve("/bin/sh", 0, 0) (utilizado em relocation.c)
-├── Makefile
-├── README.md
-├── relocation.asm             # Gerador de ELFs em ASM
-├── relocation.c               # Gerador de ELFs em C, com geração dinâmica das sessões SHT_RELA
-├── slide.pdf                  # Slides da palestra
+code.s                     # Código original, payload: write("Hello, world!\n", 14)
+evil.s                     # Código que será encodado na relocação, payload: execve("/bin/sh", 0, 0)
+Makefile
+README.md
+relocation.asm             # Gerador de ELFs em ASM
+relocation.c               # Gerador de ELFs em C, com geração dinâmica das sessões SHT_RELA
+slide.pdf                  # Slides da palestra
 ```
-
----
 
 ## Uso
 
 ### Pré-requisitos
-- Ambiente Linux x86-64
+- Ambiente Linux x86-64 com glibc
+- Vim (pelo programa `xxd`)
+- NASM (para compilar os arquivos `code.s`, `evil.s` e `relocation.asm`)
 - GDB (para observar o efeito nos breakpoints)
 
 ### Gerando um exemplo ofuscado
@@ -44,17 +39,39 @@ make c.out
 ```
 
 ### Observando o efeito da técnica
+
+#### `asm.out`
+
+```bash
+# Abra o binário asm.out no GDB
+# Inicie a execução
+gdb ./c.out
+(gdb) run                             # Iniciar o programa
+
+# O programa sera interrompido na primeira instrução
+# Os oito primeiros bytes do código original (um hello world simples) foram sobrescritos
+# A payload é um int3 (0xcc)
+```
+
+#### `c.out`
+
 ```bash
 # Abra o binário c.out no GDB
 # Inicie a execução, tentando colocar um breakpoint na primeira instrução
 gdb ./c.out
-(gdb) starti
+(gdb) set disassembly-flavor intel    # Opcional: Utilizar sintaxe Intel para o disassembly
+(gdb) starti                          # Iniciar o programa e parar na primeira instrução
+(gdb) info proc mappings              # Pegar o endereço virtual inicial (vaddr) do nosso executável
+(gdb) info files                      # Pegar o offset do Entry Point (entry)
+(gdb) print <vaddr> + <entry>         # Salvar o endereco do entry point em $1
+(gdb) x/10i $1                        # Verificar se o código original (code.s) se encontra no endereço
+(gdb) break *$1                       # Colocar um breakpoint na primeira instrução
+(gdb) continue
 
 # O breakpoint será sobrescrito pela relocação
 # O programa continua executando sem parar
+# A payload é um execve("/bin/sh", 0, 0) simples
 ```
-
----
 
 ## Como funciona (resumo rápido)
 
@@ -68,13 +85,11 @@ ANTES da carga (estático)          DEPOIS da carga (dinâmico)
 +----------------------+           +----------------------+
 | .text com lixo       |           | .text reescrito      |
 | (código original)    |   ld.so   | (código malicioso)   |
-+----------------------+ ========> +----------------------+
++----------------------+ --------> +----------------------+
 | SHT_RELA             |           | SHT_RELA consumida   |
 | (esconde a payload)  |           | (ainda legível)      |
 +----------------------+           +----------------------+
 ```
-
----
 
 ## Referências e trabalhos relacionados
 
