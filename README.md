@@ -50,7 +50,7 @@ gdb ./asm.out
 
 # O programa sera interrompido na primeira instrução
 # Os oito primeiros bytes do código original (um hello world simples) foram sobrescritos
-# A payload é um int3 (0xcc)
+# O payload é um int3 (0xcc)
 ```
 
 #### `c.out`
@@ -70,14 +70,14 @@ gdb ./c.out
 
 # O breakpoint será sobrescrito pela relocação
 # O programa continua executando sem parar
-# A payload é um execve("/bin/sh", 0, 0) simples
+# O payload é um execve("/bin/sh", 0, 0) simples
 ```
 
 ## Como funciona (resumo rápido)
 
 1. **ELF mínimo**: Criamos um binário ELF apenas com as seções realmente necessárias para o `ld.so` processar
 2. **Código malicioso escondido**: O código "verdadeiro" fica armazenado como dados em `SHT_RELA` (no campo `r_addend`)
-3. **Relocação**: Entradas de relocação do tipo `R_X86_64_SIZE64` são usadas para copiar esses bytes para a `.text` em tempo de carga
+3. **Relocação**: Entradas de relocação do tipo `R_X86_64_SIZE64` são usadas para armazenar esses bytes e copiar em tempo de execução
 4. **Ordem de execução**: A relocação substitui as instruções originais no **entry point** antes de passar a execução para o programa
 
 ```
@@ -87,7 +87,7 @@ ANTES da carga (estático)          DEPOIS da carga (dinâmico)
 | (código original)    |   ld.so   | (código malicioso)   |
 +----------------------+ --------> +----------------------+
 | SHT_RELA             |           | SHT_RELA consumida   |
-| (esconde a payload)  |           | (ainda legível)      |
+| (esconde o payload)  |           | (ainda legível)      |
 +----------------------+           +----------------------+
 ```
 
